@@ -1,0 +1,108 @@
+{% extends "base.html" %}
+{% block title %}Report — IoT Traffic Analyzer{% endblock %}
+{% block content %}
+
+<div class="step-header">
+  <div class="breadcrumb">🏠 / <span style="color:#0d6efd">Step 10</span></div>
+  <h1 class="step-title">
+    <span class="step-num" style="background:rgba(13,110,253,.15);color:#0d6efd;border:2px solid #0d6efd">10</span>
+    Generate Security Report
+  </h1>
+  <p class="step-desc">Generate a comprehensive PDF security report — preprocessing stats, ML comparison, MITRE mapping, attack logs, and recommendations.</p>
+</div>
+
+<div class="g2 mb16">
+  <div class="card">
+    <div class="card-header">
+      <span class="card-title">📄 Generate PDF Report</span>
+      {% if 10 in completed_steps %}<span class="badge b-teal">✓ Generated</span>{% endif %}
+    </div>
+    <p class="small tm mb16">Report generated with ReportLab — professional quality PDF with all pipeline results.</p>
+
+    <div style="background:#1e2d42;border-radius:8px;padding:13px;margin-bottom:14px">
+      <div class="small tm fw7 mb8">Report Sections</div>
+      {% for icon, title in [
+        ('📝','Executive Summary'),
+        ('🧹','Data Preprocessing Statistics'),
+        ('⚙️','Feature Engineering Details'),
+        ('🤖','ML Model Comparison Table'),
+        ('🎯','MITRE ATT&CK Threat Mapping'),
+        ('📋','Attack Log Summary (top 100)'),
+        ('🔔','Alert History'),
+        ('🛡️','Security Recommendations'),
+      ] %}
+        <div class="report-section">{{ icon }} {{ title }}</div>
+      {% endfor %}
+    </div>
+
+    <div style="display:flex;gap:10px;flex-wrap:wrap">
+      <form method="POST" action="/generate-report" style="display:inline">
+        <button type="submit" class="btn btn-primary">📄 Generate PDF</button>
+      </form>
+      <a href="/download-report" class="btn btn-teal {{ '' if 10 in completed_steps else 'btn-disabled' }}">
+        ⬇ Download PDF
+      </a>
+    </div>
+
+    {% if 10 in completed_steps %}
+      <div style="display:flex;align-items:center;gap:8px;margin-top:12px;padding:9px;
+                  background:rgba(0,212,170,.07);border:1px solid rgba(0,212,170,.3);border-radius:8px">
+        <span style="color:#00d4aa">✓</span>
+        <span class="small tc">Report ready for download</span>
+        <a href="/download-report" class="btn btn-teal btn-sm" style="margin-left:auto">⬇ Download</a>
+      </div>
+    {% endif %}
+  </div>
+
+  <div style="display:flex;flex-direction:column;gap:12px">
+    <!-- Data summary -->
+    <div class="card">
+      <div class="card-header"><span class="card-title">📊 Report Data Summary</span></div>
+      {% set ts = threat_summary %}
+      {% set ml = ml_results %}
+      <div class="info-row"><span class="info-key">Total Flows Analyzed</span>
+        <span class="info-val">{{ ts.get('total_flows','—') if ts else '—' }}</span></div>
+      <div class="info-row"><span class="info-key">Attacks Detected</span>
+        <span class="info-val td">{{ ts.get('attack_count','—') if ts else '—' }}</span></div>
+      <div class="info-row"><span class="info-key">Benign Flows</span>
+        <span class="info-val tg">{{ ts.get('benign_count','—') if ts else '—' }}</span></div>
+      <div class="info-row"><span class="info-key">MITRE Techniques</span>
+        <span class="info-val tc">{{ ts.get('mitre_coverage','—') if ts else '—' }}</span></div>
+      <div class="info-row"><span class="info-key">Best Model</span>
+        <span class="info-val">{{ ml.get('best_model_name','—') if ml else '—' }}</span></div>
+      {% if ml %}
+        {% set best_name = ml.get('best_model_name','') %}
+        {% set best_acc  = ml.get('results',{}).get(best_name,{}).get('metrics',{}).get('accuracy',0) %}
+        <div class="info-row"><span class="info-key">Best Accuracy</span>
+          <span class="info-val tc">{{ '%.1f'|format(best_acc*100) }}%</span></div>
+      {% endif %}
+    </div>
+
+    <!-- Pipeline completion -->
+    <div class="card">
+      <div class="card-header"><span class="card-title">✅ Pipeline Completion</span></div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:5px;margin-bottom:10px">
+        {% for num, name in [(1,'Upload'),(2,'Preprocessing'),(3,'Features'),
+                              (4,'Threat Intel'),(5,'ML Training'),(6,'Explainability'),
+                              (7,'Logs'),(8,'Alerts'),(9,'Dashboard'),(10,'Report')] %}
+          <div style="display:flex;align-items:center;gap:5px;font-size:12px;
+                      color:{{ '#00d4aa' if num in completed_steps else '#6e7681' }}">
+            <span>{{ '✓' if num in completed_steps else '○' }}</span>
+            <span>{{ name }}</span>
+          </div>
+        {% endfor %}
+      </div>
+      <div class="small tdi mb8">Completion</div>
+      <div class="prog-wrap">
+        <div class="prog-fill" style="width:{{ (completed_steps|length / 10 * 100)|int }}%"></div>
+      </div>
+      <div class="small tm mt8">{{ completed_steps|length }}/10 steps</div>
+    </div>
+  </div>
+</div>
+
+<div class="step-actions">
+  <a href="/dashboard" class="btn btn-outline">← Dashboard</a>
+  <a href="/" class="btn btn-outline">🏠 New Analysis</a>
+</div>
+{% endblock %}

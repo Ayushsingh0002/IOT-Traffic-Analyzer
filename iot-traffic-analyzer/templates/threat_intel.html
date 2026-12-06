@@ -1,0 +1,139 @@
+{% extends "base.html" %}
+{% block title %}Threat Intelligence — IoT Traffic Analyzer{% endblock %}
+{% block content %}
+
+<div class="step-header">
+  <div class="breadcrumb">🏠 / <span style="color:#6ca0dc">Step 4</span></div>
+  <h1 class="step-title">
+    <span class="step-num" style="background:rgba(26,45,90,.6);color:#6ca0dc;border:2px solid #1a3a6a">4</span>
+    Threat Intelligence — MITRE ATT&CK
+  </h1>
+  <p class="step-desc">Map detected attack patterns to the MITRE ATT&CK framework with technique IDs, tactics, and mitigations.</p>
+</div>
+
+<!-- Info banner -->
+<div style="background:linear-gradient(135deg,rgba(26,45,90,.6),rgba(13,17,23,.8));
+            border:1px solid #1a3a6a;border-radius:10px;padding:18px 22px;margin-bottom:16px">
+  <div style="display:flex;align-items:center;gap:14px;flex-wrap:wrap">
+    <div style="font-size:30px">🎯</div>
+    <div style="flex:1">
+      <div style="font-size:14px;font-weight:700;color:#6ca0dc">MITRE ATT&CK® Framework</div>
+      <div class="small tm mt8">Globally-accessible knowledge base of adversary tactics and techniques
+       based on real-world observations. Maps traffic patterns to specific ATT&CK techniques.</div>
+    </div>
+    <div style="display:flex;gap:10px">
+      <div class="stat-card" style="min-width:70px;padding:10px">
+        <div><div class="stat-val" style="color:#6ca0dc">14</div><div class="stat-lbl">Tactics</div></div>
+      </div>
+      <div class="stat-card" style="min-width:70px;padding:10px">
+        <div><div class="stat-val" style="color:#6ca0dc">200+</div><div class="stat-lbl">Techniques</div></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Run -->
+<div class="card">
+  <div class="card-header">
+    <span class="card-title">🗺️ Run MITRE ATT&CK Mapping</span>
+    {% if 4 in completed_steps %}<span class="badge b-teal">✓ Complete</span>{% endif %}
+  </div>
+  <p class="small tm mb16">Maps label column to MITRE ATT&CK techniques and builds a threat summary.</p>
+  <form method="POST" action="/threat-intel">
+    <button type="submit" class="btn btn-primary">🎯 Run MITRE Mapping</button>
+  </form>
+</div>
+
+<!-- Results -->
+{% if threat_summary %}
+  <div class="card">
+    <div class="card-header"><span class="card-title">📊 Threat Summary</span></div>
+    <div class="g4 mb16">
+      <div class="stat-card">
+        <div class="stat-icon" style="background:rgba(220,53,69,.15)">⚠️</div>
+        <div><div class="stat-val td">{{ threat_summary.attack_count }}</div><div class="stat-lbl">Attacks</div></div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-icon" style="background:rgba(40,167,69,.15)">✅</div>
+        <div><div class="stat-val tg">{{ threat_summary.benign_count }}</div><div class="stat-lbl">Benign</div></div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-icon" style="background:rgba(255,193,7,.15)">📊</div>
+        <div><div class="stat-val ty">{{ threat_summary.attack_percentage }}%</div><div class="stat-lbl">Attack Rate</div></div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-icon" style="background:rgba(0,212,170,.15)">🎯</div>
+        <div><div class="stat-val tc">{{ threat_summary.mitre_coverage }}</div><div class="stat-lbl">MITRE Techniques</div></div>
+      </div>
+    </div>
+
+    {% if threat_summary.technique_table %}
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Label</th><th>Technique ID</th><th>Technique</th><th>Tactic</th><th>Severity</th><th class="tr">Count</th></tr></thead>
+          <tbody>
+            {% for row in threat_summary.technique_table %}
+              <tr>
+                <td><span class="badge {{ 'b-benign' if 'benign' in row.label.lower() else 'b-attack' }}">{{ row.label }}</span></td>
+                <td><span class="mitre-id">{{ row.technique_id or 'N/A' }}</span></td>
+                <td class="small">{{ row.technique }}</td>
+                <td><span class="badge b-muted small">{{ row.tactic }}</span></td>
+                <td>
+                  {% set sc = row.severity.lower() %}
+                  <span class="badge b-{{ sc if sc in ['critical','high','medium','low','info'] else 'muted' }}">{{ row.severity }}</span>
+                </td>
+                <td class="tr fw7">{{ row.count }}</td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    {% endif %}
+
+    {% if mitre_chart %}
+      <div class="mt16">
+        <div class="small tm fw7 mb8">MITRE Tactic Coverage</div>
+        <img src="data:image/png;base64,{{ mitre_chart }}" class="chart-img" alt="MITRE Coverage">
+      </div>
+    {% endif %}
+  </div>
+{% endif %}
+
+<!-- Reference table -->
+<div class="card">
+  <div class="card-header"><span class="card-title">📚 Attack Technique Reference</span></div>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Attack</th><th>Technique ID</th><th>Technique</th><th>Tactic</th><th>Severity</th></tr></thead>
+      <tbody>
+        {% for atk, tid, tech, tac, sev, sc in [
+          ('DDoS',        'T1498','Network Denial of Service',      'Impact',            'Critical','critical'),
+          ('PortScan',    'T1046','Network Service Discovery',      'Discovery',         'Medium',  'medium'),
+          ('Bot',         'T1583','Acquire Infrastructure',         'Resource Dev.',     'High',    'high'),
+          ('BruteForce',  'T1110','Brute Force',                    'Credential Access', 'High',    'high'),
+          ('Infiltration','T1071','Application Layer Protocol',     'Command & Control', 'Critical','critical'),
+          ('Web Attack',  'T1190','Exploit Public-Facing App',      'Initial Access',    'High',    'high'),
+          ('DoS',         'T1499','Endpoint Denial of Service',     'Impact',            'High',    'high'),
+          ('Heartbleed',  'T1212','Exploitation for Cred. Access',  'Credential Access', 'Critical','critical'),
+          ('BENIGN',      'N/A', 'Normal Traffic',                  'N/A',               'Info',    'info'),
+        ] %}
+          <tr>
+            <td><span class="badge {{ 'b-benign' if atk == 'BENIGN' else 'b-attack' }}">{{ atk }}</span></td>
+            <td><span class="mitre-id">{{ tid }}</span></td>
+            <td class="small">{{ tech }}</td>
+            <td><span class="badge b-muted small">{{ tac }}</span></td>
+            <td><span class="badge b-{{ sc }}">{{ sev }}</span></td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<div class="step-actions">
+  <a href="/features" class="btn btn-outline">← Back</a>
+  <a href="/ml-results" class="btn btn-teal {{ '' if (3 in completed_steps or 4 in completed_steps) else 'btn-disabled' }}">
+    Next: ML Detection →
+  </a>
+</div>
+{% endblock %}

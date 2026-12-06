@@ -1,0 +1,102 @@
+{% extends "base.html" %}
+{% block title %}Feature Engineering — IoT Traffic Analyzer{% endblock %}
+{% block content %}
+
+<div class="step-header">
+  <div class="breadcrumb">🏠 / <span style="color:#0d6efd">Step 3</span></div>
+  <h1 class="step-title">
+    <span class="step-num" style="background:rgba(13,110,253,.15);color:#0d6efd;border:2px solid #0d6efd">3</span>
+    Feature Engineering
+  </h1>
+  <p class="step-desc">Scale features with StandardScaler, derive new traffic features, and prepare the feature matrix for ML models.</p>
+</div>
+
+<div class="card">
+  <div class="card-header">
+    <span class="card-title">⚙️ Engineering Pipeline</span>
+    {% if 3 in completed_steps %}<span class="badge b-teal">✓ Completed</span>{% endif %}
+  </div>
+  <div class="g2 mb16">
+    <div>
+      <div class="small tm fw7 mb8" style="text-transform:uppercase;letter-spacing:.5px">Derived Features</div>
+      {% for name, desc, color in [
+        ('traffic_entropy','Shannon entropy of fwd/bwd packet sizes','#00d4aa'),
+        ('packet_ratio','Forward / backward packet count ratio','#0d6efd'),
+        ('flow_rate','Network flow byte rate (bytes/sec)','#fd7e14'),
+        ('iat_ratio','Forward / backward inter-arrival time ratio','#6f42c1'),
+        ('bytes_per_packet','Average bytes per packet across flow','#0dcaf0'),
+      ] %}
+        <div style="display:flex;align-items:center;gap:9px;padding:7px;background:#1e2d42;
+                    border-radius:7px;margin-bottom:6px">
+          <div style="width:7px;height:7px;border-radius:50%;background:{{ color }};flex-shrink:0"></div>
+          <div>
+            <div style="font-size:12px;font-weight:600;color:{{ color }};font-family:monospace">{{ name }}</div>
+            <div class="small tdi">{{ desc }}</div>
+          </div>
+        </div>
+      {% endfor %}
+    </div>
+    <div>
+      <div class="small tm fw7 mb8" style="text-transform:uppercase;letter-spacing:.5px">Scaling Method</div>
+      <div style="background:#1e2d42;border:1px solid #30363d;border-radius:8px;padding:13px;margin-bottom:10px">
+        <div style="font-size:15px;font-weight:700;color:#00d4aa;margin-bottom:3px">StandardScaler</div>
+        <div class="small tm">Z-score normalization: (x − μ) / σ</div>
+        <div class="small tdi mt8">Applied to all numeric feature columns</div>
+      </div>
+      <div style="background:#1e2d42;border:1px solid #30363d;border-radius:8px;padding:13px">
+        <div class="small tm mb8">Encoding</div>
+        <div style="font-size:13px;font-weight:600;color:#0d6efd">LabelEncoder</div>
+        <div class="small tdi mt8">Applied to remaining categorical columns</div>
+      </div>
+    </div>
+  </div>
+  <form method="POST" action="/engineer-features">
+    <button type="submit" class="btn btn-primary">▶ Run Feature Engineering</button>
+  </form>
+</div>
+
+{% if feature_info %}
+  <div class="card">
+    <div class="card-header"><span class="card-title">✨ Engineering Results</span></div>
+    <div class="g4 mb16">
+      <div class="stat-card">
+        <div class="stat-icon" style="background:rgba(0,212,170,.15)">📐</div>
+        <div><div class="stat-val tc">{{ feature_info.total_features }}</div><div class="stat-lbl">Total Features</div></div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-icon" style="background:rgba(253,126,20,.15)">✨</div>
+        <div><div class="stat-val">{{ feature_info.derived_features|length }}</div><div class="stat-lbl">Derived</div></div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-icon" style="background:rgba(13,110,253,.15)">⚖️</div>
+        <div><div class="stat-val">{{ feature_info.scaled_features|length }}</div><div class="stat-lbl">Scaled</div></div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-icon" style="background:rgba(40,167,69,.15)">📋</div>
+        <div><div class="stat-val tg">{{ feature_info.total_rows }}</div><div class="stat-lbl">Rows</div></div>
+      </div>
+    </div>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Feature</th><th>Description</th><th>Formula</th></tr></thead>
+        <tbody>
+          {% for f in feature_info.derived_features %}
+            <tr>
+              <td class="mono tc fw7">{{ f.name }}</td>
+              <td>{{ f.description }}</td>
+              <td class="mono small tm">{{ f.formula }}</td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+{% endif %}
+
+<div class="step-actions">
+  <a href="/preprocessing" class="btn btn-outline">← Back</a>
+  <a href="/threat-intel" class="btn btn-teal {{ '' if 3 in completed_steps else 'btn-disabled' }}">
+    Next: Threat Intelligence →
+  </a>
+</div>
+{% endblock %}

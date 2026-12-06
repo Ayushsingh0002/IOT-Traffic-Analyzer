@@ -1,0 +1,161 @@
+{% extends "base.html" %}
+{% block title %}Log Analysis — IoT Traffic Analyzer{% endblock %}
+
+{% block content %}
+<div class="step-header">
+  <div class="step-breadcrumb">🏠 / <span style="color:#dc3545">Step 7</span></div>
+  <h1 class="step-title">
+    <span class="step-num-badge" style="background:rgba(220,53,69,0.15);color:#dc3545;border:2px solid #dc3545;">7</span>
+    Threat Log Analysis
+  </h1>
+  <p class="step-desc">Structured log entries for every analyzed flow, with predictions, confidence scores, MITRE technique IDs, and threat interpretations.</p>
+</div>
+
+<!-- Summary Cards -->
+{% if log_summary %}
+  <div class="grid-4 mb-16">
+    <div class="stat-card">
+      <div class="stat-icon" style="background:rgba(13,110,253,0.15);">📋</div>
+      <div class="stat-info">
+        <div class="stat-value">{{ log_summary.total }}</div>
+        <div class="stat-label">Total Flows</div>
+      </div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-icon" style="background:rgba(220,53,69,0.15);">⚠️</div>
+      <div class="stat-info">
+        <div class="stat-value" style="color:var(--danger);">{{ log_summary.attack_count }}</div>
+        <div class="stat-label">Attacks Detected</div>
+      </div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-icon" style="background:rgba(40,167,69,0.15);">✅</div>
+      <div class="stat-info">
+        <div class="stat-value" style="color:var(--success);">{{ log_summary.benign_count }}</div>
+        <div class="stat-label">Benign Flows</div>
+      </div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-icon" style="background:rgba(255,193,7,0.15);">🎯</div>
+      <div class="stat-info">
+        <div class="stat-value" style="color:var(--warning);">{{ log_summary.attack_pct }}%</div>
+        <div class="stat-label">Attack Rate</div>
+      </div>
+    </div>
+  </div>
+{% endif %}
+
+<!-- Severity breakdown -->
+{% if log_summary and log_summary.severity_counts %}
+  <div class="card mb-16">
+    <div class="card-header"><span class="card-title">🔴 Severity Distribution</span></div>
+    <div style="display:flex;gap:12px;flex-wrap:wrap;">
+      {% for sev, cnt in log_summary.severity_counts.items() %}
+        {% if cnt > 0 %}
+          <div style="text-align:center;min-width:80px;">
+            <div class="badge badge-{{ sev.lower() }}" style="font-size:13px;padding:6px 14px;">
+              {{ cnt }}
+            </div>
+            <div style="font-size:11px;color:var(--text-dim);margin-top:4px;">{{ sev }}</div>
+          </div>
+        {% endif %}
+      {% endfor %}
+    </div>
+  </div>
+{% endif %}
+
+<!-- Log Table -->
+<div class="card">
+  <div class="card-header">
+    <span class="card-title">📋 Flow Analysis Log</span>
+    <div style="display:flex;gap:8px;align-items:center;">
+      <span class="text-muted text-sm">
+        Showing {{ log_entries|length }} of {{ total_entries }} entries
+        (Page {{ page }}/{{ total_pages }})
+      </span>
+    </div>
+  </div>
+
+  {% if log_entries %}
+    <div class="table-wrapper">
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th>#</th>
+            <th>Timestamp</th>
+            <th>Flow ID</th>
+            <th>Src IP</th>
+            <th>Dst Port</th>
+            <th>Protocol</th>
+            <th>Prediction</th>
+            <th>Confidence</th>
+            <th>Severity</th>
+            <th>MITRE</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for entry in log_entries %}
+            <tr class="{{ 'log-row-attack' if not entry.is_benign else 'log-row-benign' }}">
+              <td class="text-muted text-xs">{{ entry.id }}</td>
+              <td class="font-mono text-xs">{{ entry.timestamp[:16] }}</td>
+              <td class="font-mono text-xs text-teal">{{ entry.flow_id }}</td>
+              <td class="font-mono text-xs">{{ entry.src_ip }}</td>
+              <td class="text-center">{{ entry.dst_port }}</td>
+              <td><span class="badge badge-muted">{{ entry.protocol }}</span></td>
+              <td>
+                <span class="badge {{ 'label-benign' if entry.is_benign else 'label-ddos' }}">
+                  {{ entry.prediction }}
+                </span>
+              </td>
+              <td>
+                {% set conf_cls = 'confidence-high' if entry.confidence > 0.85 else ('confidence-med' if entry.confidence > 0.7 else 'confidence-low') %}
+                <span class="confidence-chip {{ conf_cls }}">{{ entry.confidence_pct }}%</span>
+              </td>
+              <td>
+                <span class="badge badge-{{ entry.severity.lower() }}">{{ entry.severity }}</span>
+              </td>
+              <td>
+                {% if entry.technique_id != 'N/A' %}
+                  <span class="mitre-technique-id" data-tip="{{ entry.technique }}">{{ entry.technique_id }}</span>
+                {% else %}
+                  <span class="text-dim text-xs">—</span>
+                {% endif %}
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+
+    <!-- Pagination -->
+    {% if total_pages > 1 %}
+      <div style="display:flex;justify-content:center;gap:8px;margin-top:16px;flex-wrap:wrap;">
+        {% if page > 1 %}
+          <a href="{{ url_for('logs_view', page=page-1) }}" class="btn btn-outline btn-sm">← Prev</a>
+        {% endif %}
+        {% for p in range(1, total_pages + 1) %}
+          {% if p <= 3 or p >= total_pages - 2 or (p >= page - 1 and p <= page + 1) %}
+            <a href="{{ url_for('logs_view', page=p) }}"
+               class="btn btn-sm {{ 'btn-primary' if p == page else 'btn-outline' }}">{{ p }}</a>
+          {% elif p == 4 or p == total_pages - 3 %}
+            <span style="padding:5px;color:var(--text-dim);">…</span>
+          {% endif %}
+        {% endfor %}
+        {% if page < total_pages %}
+          <a href="{{ url_for('logs_view', page=page+1) }}" class="btn btn-outline btn-sm">Next →</a>
+        {% endif %}
+      </div>
+    {% endif %}
+  {% else %}
+    <div class="no-data">
+      <span class="no-data-icon">📭</span>
+      No log entries available. Please complete ML training first.
+    </div>
+  {% endif %}
+</div>
+
+<div class="step-actions">
+  <a href="/explainability" class="btn btn-outline">← Back</a>
+  <a href="/alerts" class="btn btn-teal">Next: Alerts →</a>
+</div>
+{% endblock %}

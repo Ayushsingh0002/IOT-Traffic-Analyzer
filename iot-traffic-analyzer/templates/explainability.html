@@ -1,0 +1,126 @@
+{% extends "base.html" %}
+{% block title %}Explainability — IoT Traffic Analyzer{% endblock %}
+{% block content %}
+
+<div class="step-header">
+  <div class="breadcrumb">🏠 / <span style="color:#fd7e14">Step 6</span></div>
+  <h1 class="step-title">
+    <span class="step-num" style="background:rgba(253,126,20,.15);color:#fd7e14;border:2px solid #fd7e14">6</span>
+    Model Explainability
+  </h1>
+  <p class="step-desc">SHAP (global feature importance) and LIME (per-sample explanations) for the best trained model.</p>
+</div>
+
+<div class="g2 mb16">
+  <div style="background:#161b22;border:1px solid #30363d;border-top:3px solid #fd7e14;border-radius:10px;padding:15px">
+    <div style="font-size:21px;margin-bottom:7px">🔍</div>
+    <div style="font-size:13px;font-weight:700;margin-bottom:5px">SHAP — Global Explanations</div>
+    <div class="small tm">SHapley Additive exPlanations assigns each feature an importance value.
+     TreeExplainer for RF/XGBoost; KernelExplainer as fallback for neural nets.</div>
+  </div>
+  <div style="background:#161b22;border:1px solid #30363d;border-top:3px solid #6f42c1;border-radius:10px;padding:15px">
+    <div style="font-size:21px;margin-bottom:7px">🧩</div>
+    <div style="font-size:13px;font-weight:700;margin-bottom:5px">LIME — Local Explanations</div>
+    <div class="small tm">Local Interpretable Model-agnostic Explanations shows why a specific
+     flow was classified as an attack by approximating the model locally.</div>
+  </div>
+</div>
+
+<!-- Run form -->
+<div class="card">
+  <div class="card-header">
+    <span class="card-title">💡 Run Explainability Analysis</span>
+    {% if 6 in completed_steps %}<span class="badge b-teal">✓ Complete</span>{% endif %}
+  </div>
+  <p class="small tm mb16">Runs SHAP and LIME on the best model. May take 30–60 seconds.</p>
+  <form method="POST" action="/explain">
+    <button type="submit" class="btn btn-primary">💡 Run SHAP & LIME</button>
+  </form>
+</div>
+
+<!-- Results -->
+{% if explainability %}
+  {% set exp = explainability %}
+
+  <!-- SHAP -->
+  <div class="card">
+    <div class="card-header">
+      <span class="card-title">🔍 SHAP Feature Importance — {{ exp.get('model_name','') }}</span>
+      <span class="badge {{ 'b-teal' if exp.get('shap_status')=='success' else 'b-attack' }}">
+        {{ exp.get('shap_status','unknown') }}
+      </span>
+    </div>
+    {% if exp.get('shap_plot') %}
+      <img src="data:image/png;base64,{{ exp.shap_plot }}" class="chart-img" alt="SHAP Plot">
+    {% elif fi_chart %}
+      <img src="data:image/png;base64,{{ fi_chart }}" class="chart-img" alt="Feature Importance">
+    {% else %}
+      <div class="chart-empty">SHAP unavailable: {{ exp.get('shap_error','') }}</div>
+    {% endif %}
+  </div>
+
+  <!-- Feature importance bars -->
+  {% if exp.get('shap_feature_importance') %}
+    <div class="card">
+      <div class="card-header"><span class="card-title">📊 Top Feature Importances</span></div>
+      {% set max_imp = exp.shap_feature_importance[0].importance %}
+      {% for feat in exp.shap_feature_importance[:20] %}
+        <div class="feat-row">
+          <div class="feat-label">{{ feat.feature }}</div>
+          <div class="feat-track">
+            <div class="feat-fill" style="width:{{ (feat.importance / (max_imp + 0.0001) * 100)|int }}%"></div>
+          </div>
+          <div class="feat-val">{{ '%.4f'|format(feat.importance) }}</div>
+        </div>
+      {% endfor %}
+    </div>
+  {% endif %}
+
+  <!-- LIME -->
+  {% if exp.get('lime_plot') or exp.get('lime_explanations') %}
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title">🧩 LIME Sample Explanations</span>
+        <span class="badge {{ 'b-teal' if exp.get('lime_status')=='success' else 'b-attack' }}">
+          {{ exp.get('lime_status','unknown') }}
+        </span>
+      </div>
+      {% if exp.get('lime_plot') %}
+        <img src="data:image/png;base64,{{ exp.lime_plot }}" class="chart-img" alt="LIME" style="margin-bottom:14px">
+      {% endif %}
+      {% for item in exp.get('lime_explanations', [])[:3] %}
+        {% if item.get('features') %}
+          <div style="background:#1e2d42;border-radius:8px;padding:13px;margin-bottom:10px">
+            <div style="display:flex;align-items:center;gap:8px;margin-bottom:9px">
+              <span class="small tm">Sample {{ item.sample_index + 1 }}</span>
+              <span class="badge {{ 'b-benign' if 'benign' in (item.predicted_class or '').lower() else 'b-attack' }}">
+                {{ item.predicted_class }}
+              </span>
+            </div>
+            {% for f in item.features[:8] %}
+              <div class="feat-row">
+                <div class="feat-label" style="text-align:right">{{ f.condition[:30] }}</div>
+                <div class="feat-track">
+                  {% set aw = f.weight|abs %}
+                  <div style="height:100%;width:{{ [aw * 100, 100]|min|int }}%;
+                              background:{{ '#00d4aa' if f.weight > 0 else '#dc3545' }};border-radius:4px"></div>
+                </div>
+                <div class="feat-val" style="color:{{ '#00d4aa' if f.weight > 0 else '#dc3545' }}">
+                  {{ '%.4f'|format(f.weight) }}
+                </div>
+              </div>
+            {% endfor %}
+          </div>
+        {% endif %}
+      {% endfor %}
+    </div>
+  {% endif %}
+{% endif %}
+
+<div class="step-actions">
+  <a href="/ml-results" class="btn btn-outline">← Back</a>
+  <a href="/logs" class="btn btn-teal {{ '' if 5 in completed_steps else 'btn-disabled' }}">
+    Next: Log Analysis →
+  </a>
+</div>
+{% endblock %}

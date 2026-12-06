@@ -1,0 +1,121 @@
+{% extends "base.html" %}
+{% block title %}ML Detection — IoT Traffic Analyzer{% endblock %}
+{% block content %}
+
+<div class="step-header">
+  <div class="breadcrumb">🏠 / <span style="color:#00d4aa">Step 5</span></div>
+  <h1 class="step-title">
+    <span class="step-num" style="background:rgba(0,212,170,.15);color:#00d4aa;border:2px solid #00d4aa">5</span>
+    AI Threat Detection
+  </h1>
+  <p class="step-desc">Train four classifiers — Random Forest, XGBoost, and two Neural Networks — then compare their performance.</p>
+</div>
+
+<!-- Model cards -->
+<div class="g4 mb16">
+  {% for icon, title, desc, color in [
+    ('🌲','Random Forest',             '100 trees, max depth 15',        '#28a745'),
+    ('⚡','XGBoost',                   '100 estimators, lr=0.1',          '#ffc107'),
+    ('🧠','Neural Net (LSTM-like)',    'MLP 128→64→32, ReLU, Adam',       '#0d6efd'),
+    ('🔮','Neural Net (Transformer-like)','MLP 256→128→64→32, Tanh',     '#6f42c1'),
+  ] %}
+    <div style="background:#161b22;border:1px solid #30363d;border-top:3px solid {{ color }};
+                border-radius:10px;padding:13px">
+      <div style="font-size:21px;margin-bottom:6px">{{ icon }}</div>
+      <div style="font-size:13px;font-weight:700;color:#e6edf3;margin-bottom:3px">{{ title }}</div>
+      <div class="small tdi">{{ desc }}</div>
+    </div>
+  {% endfor %}
+</div>
+
+<!-- Train form -->
+<div class="card">
+  <div class="card-header">
+    <span class="card-title">🤖 Train All Models</span>
+    {% if 5 in completed_steps %}<span class="badge b-teal">✓ Trained</span>{% endif %}
+  </div>
+  <p class="small tm mb16">80/20 train/test split. Metrics: Accuracy, Precision, Recall, F1, ROC-AUC.
+     Training takes ~30–90 seconds — the page will reload when done.</p>
+  <form method="POST" action="/train-models">
+    <button type="submit" class="btn btn-primary">🚀 Train All Models</button>
+    <span class="small tdi" style="margin-left:10px">⏱ ~30–90 seconds</span>
+  </form>
+</div>
+
+<!-- Results -->
+{% if ml_results %}
+  {% set results = ml_results.get('results', {}) %}
+  {% set best    = ml_results.get('best_model_name', '') %}
+
+  <div class="card">
+    <div class="card-header">
+      <span class="card-title">📊 Model Comparison</span>
+      <span class="badge b-best">★ Best: {{ best }}</span>
+    </div>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr><th>Model</th><th class="tc-a">Accuracy</th><th class="tc-a">Precision</th>
+              <th class="tc-a">Recall</th><th class="tc-a">F1</th><th class="tc-a">ROC-AUC</th></tr>
+        </thead>
+        <tbody>
+          {% for name, res in results.items() %}
+            {% set m   = res.get('metrics', {}) %}
+            {% set hl  = name == best %}
+            <tr {% if hl %}style="font-weight:700;background:rgba(0,212,170,.04)"{% endif %}>
+              <td>{{ name }}{% if hl %} <span class="badge b-best" style="font-size:10px">★</span>{% endif %}</td>
+              <td class="tc-a {{ 'tc' if m.get('accuracy',0) > 0.9 }}">{{ '%.1f'|format(m.get('accuracy',0)*100) }}%</td>
+              <td class="tc-a">{{ '%.1f'|format(m.get('precision',0)*100) }}%</td>
+              <td class="tc-a">{{ '%.1f'|format(m.get('recall',0)*100) }}%</td>
+              <td class="tc-a fw7" style="color:#00d4aa">{{ '%.1f'|format(m.get('f1',0)*100) }}%</td>
+              <td class="tc-a">{{ '%.1f'|format(m.get('roc_auc',0)*100) }}%</td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- Charts (matplotlib PNGs) -->
+  <div class="g2">
+    <div class="card">
+      <div class="card-header"><span class="card-title">📈 Model Metrics Comparison</span></div>
+      {% if model_chart %}
+        <img src="data:image/png;base64,{{ model_chart }}" class="chart-img" alt="Model Comparison">
+      {% else %}
+        <div class="chart-empty">Chart unavailable</div>
+      {% endif %}
+    </div>
+    <div class="card">
+      <div class="card-header"><span class="card-title">🎯 Prediction Distribution</span></div>
+      {% if pred_chart %}
+        <img src="data:image/png;base64,{{ pred_chart }}" class="chart-img" alt="Prediction Distribution">
+      {% else %}
+        <div class="chart-empty">Chart unavailable</div>
+      {% endif %}
+    </div>
+  </div>
+
+  <!-- Prediction counts -->
+  {% if ml_results.get('pred_distribution') %}
+    <div class="card">
+      <div class="card-header"><span class="card-title">📋 Prediction Counts</span></div>
+      <div style="display:flex;flex-wrap:wrap;gap:10px">
+        {% for label, count in ml_results.pred_distribution.items() %}
+          <div style="text-align:center;background:#1e2d42;border-radius:8px;padding:11px 18px;min-width:85px">
+            <div style="font-size:21px;font-weight:700;color:#00d4aa">{{ count }}</div>
+            <div class="small tm">{{ label }}</div>
+          </div>
+        {% endfor %}
+      </div>
+    </div>
+  {% endif %}
+{% endif %}
+
+<div class="step-actions">
+  <a href="/threat-intel" class="btn btn-outline">← Back</a>
+  <a href="/explainability" class="btn btn-teal {{ '' if 5 in completed_steps else 'btn-disabled' }}">
+    Next: Explainability →
+  </a>
+</div>
+{% endblock %}

@@ -1,0 +1,102 @@
+{% extends "base.html" %}
+{% block title %}Alerts — IoT Traffic Analyzer{% endblock %}
+{% block content %}
+
+<div class="step-header">
+  <div class="breadcrumb">🏠 / <span style="color:#0d6efd">Step 8</span></div>
+  <h1 class="step-title">
+    <span class="step-num" style="background:rgba(13,110,253,.15);color:#0d6efd;border:2px solid #0d6efd">8</span>
+    Alerts & Notifications
+  </h1>
+  <p class="step-desc">Send email alerts and view the notification history for detected threats.</p>
+</div>
+
+<div class="g2 mb16">
+  <!-- Send alert form -->
+  <div class="card">
+    <div class="card-header">
+      <span class="card-title">📧 Send Alert</span>
+    </div>
+    <form method="POST" action="/send-alert">
+      <div class="form-group">
+        <label class="form-label">Email Address</label>
+        <input type="email" name="email" class="form-input" placeholder="security@company.com">
+      </div>
+      <div style="display:flex;flex-direction:column;gap:8px">
+        <button type="submit" name="type" value="threat" class="btn btn-primary">
+          🚨 Send Threat Detection Alert
+        </button>
+        <button type="submit" name="type" value="test" class="btn btn-outline">
+          🧪 Send Test Alert
+        </button>
+      </div>
+    </form>
+    <hr>
+    <div class="small tdi">
+      To enable real email delivery, set <code>EMAIL_USER</code> and <code>EMAIL_PASS</code> in <code>config.py</code>.
+    </div>
+  </div>
+
+  <!-- Stats -->
+  <div style="display:flex;flex-direction:column;gap:12px">
+    <div class="stat-card">
+      <div class="stat-icon" style="background:rgba(253,126,20,.15)">🔔</div>
+      <div><div class="stat-val">{{ alerts|length }}</div><div class="stat-lbl">Total Alerts</div></div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-icon" style="background:rgba(255,193,7,.15)">📬</div>
+      <div><div class="stat-val ty">{{ unread_count }}</div><div class="stat-lbl">Unread</div></div>
+    </div>
+    <div class="card">
+      <div class="small tm fw7 mb8">Alert Channels</div>
+      {% for icon, name, status, color in [
+        ('📧','Email (SMTP)','Configure in config.py','#ffc107'),
+        ('🖥️','Dashboard','Active','#28a745'),
+        ('📱','SMS','Placeholder','#6e7681'),
+      ] %}
+        <div class="info-row">
+          <span class="info-key">{{ icon }} {{ name }}</span>
+          <span class="badge" style="border:1px solid {{ color }};color:{{ color }};background:transparent">{{ status }}</span>
+        </div>
+      {% endfor %}
+    </div>
+  </div>
+</div>
+
+<!-- History -->
+<div class="card">
+  <div class="card-header">
+    <span class="card-title">📜 Alert History</span>
+    <span class="small tm">{{ alerts|length }} total</span>
+  </div>
+  {% if alerts %}
+    {% for a in alerts %}
+      {% set sev = a.severity|lower %}
+      <div class="alert-item {{ 'unread' if not a.read }}">
+        <div class="alert-icon" style="background:rgba({{ '220,53,69' if sev in ['critical','high'] else ('255,193,7' if sev=='medium' else '40,167,69') }},.15)">
+          {{ '🚨' if sev in ['critical','high'] else ('⚠️' if sev=='medium' else '✅') }}
+        </div>
+        <div style="flex:1">
+          <div class="alert-title">{{ a.title }}</div>
+          <div class="alert-msg">{{ a.message }}</div>
+          <div class="alert-time">{{ a.timestamp }} · {{ a.type }}</div>
+        </div>
+        <div style="display:flex;flex-direction:column;align-items:flex-end;gap:4px">
+          <span class="badge b-{{ sev if sev in ['critical','high','medium','low','info'] else 'muted' }}">{{ a.severity }}</span>
+          {% if not a.read %}<span class="badge b-blue small">New</span>{% endif %}
+        </div>
+      </div>
+    {% endfor %}
+  {% else %}
+    <div style="text-align:center;padding:32px;color:#6e7681">
+      <div style="font-size:32px;margin-bottom:8px">🔕</div>
+      No alerts yet. Run the pipeline and send an alert above.
+    </div>
+  {% endif %}
+</div>
+
+<div class="step-actions">
+  <a href="/logs" class="btn btn-outline">← Back</a>
+  <a href="/dashboard" class="btn btn-teal">Next: Dashboard →</a>
+</div>
+{% endblock %}

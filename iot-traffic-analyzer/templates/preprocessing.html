@@ -1,0 +1,110 @@
+{% extends "base.html" %}
+{% block title %}Preprocessing — IoT Traffic Analyzer{% endblock %}
+{% block content %}
+
+<div class="step-header">
+  <div class="breadcrumb">🏠 / <span style="color:#dc3545">Step 2</span></div>
+  <h1 class="step-title">
+    <span class="step-num" style="background:rgba(220,53,69,.15);color:#dc3545;border:2px solid #dc3545">2</span>
+    Data Preprocessing
+  </h1>
+  <p class="step-desc">Clean the raw IoT traffic data — remove duplicates, fill missing values, encode categoricals, and clip outliers.</p>
+</div>
+
+<!-- File info -->
+<div class="card">
+  <div class="card-header">
+    <span class="card-title">📁 Uploaded Dataset</span>
+    <a href="/" class="btn btn-outline btn-sm">← Change File</a>
+  </div>
+  <div class="g3">
+    <div class="info-row"><span class="info-key">Filename</span><span class="info-val mono small">{{ filename }}</span></div>
+    <div class="info-row"><span class="info-key">Rows</span><span class="info-val">{{ raw_shape[0] }}</span></div>
+    <div class="info-row"><span class="info-key">Columns</span><span class="info-val">{{ raw_shape[1] }}</span></div>
+  </div>
+</div>
+
+<!-- Run form -->
+<div class="card">
+  <div class="card-header">
+    <span class="card-title">🧹 Preprocessing Pipeline</span>
+    {% if 2 in completed_steps %}<span class="badge b-teal">✓ Completed</span>{% endif %}
+  </div>
+  <div class="task-grid">
+    {% for icon, title, desc in [
+      ('🗑️','Remove Duplicates','Exact row deduplication'),
+      ('🔢','Fix Data Types','Convert to numeric where valid'),
+      ('📊','Fill Missing Values','Median (numeric), mode (categorical)'),
+      ('♾️','Handle Inf Values','Replace ±∞ with NaN then fill'),
+      ('🏷️','Encode Categoricals','LabelEncoder for string columns'),
+      ('✂️','Clip Outliers','1st–99th percentile clipping'),
+    ] %}
+      <div class="task-card">
+        <div class="task-icon">{{ icon }}</div>
+        <div class="task-title">{{ title }}</div>
+        <div class="task-desc">{{ desc }}</div>
+      </div>
+    {% endfor %}
+  </div>
+  <form method="POST" action="/preprocess">
+    <button type="submit" class="btn btn-primary">▶ Run Preprocessing</button>
+  </form>
+</div>
+
+<!-- Results -->
+{% if stats %}
+  <div class="card">
+    <div class="card-header"><span class="card-title">📊 Preprocessing Results</span></div>
+    <div class="g4 mb16">
+      <div class="stat-card">
+        <div class="stat-icon" style="background:rgba(13,110,253,.15)">📥</div>
+        <div><div class="stat-val">{{ stats.original_shape[0] }}</div><div class="stat-lbl">Original Rows</div></div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-icon" style="background:rgba(0,212,170,.15)">✅</div>
+        <div><div class="stat-val tc">{{ stats.total_rows }}</div><div class="stat-lbl">After Cleaning</div></div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-icon" style="background:rgba(253,126,20,.15)">🔢</div>
+        <div><div class="stat-val">{{ stats.numeric_columns|length }}</div><div class="stat-lbl">Numeric Cols</div></div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-icon" style="background:rgba(40,167,69,.15)">🎯</div>
+        <div><div class="stat-val tg">{{ stats.missing_after }}</div><div class="stat-lbl">Remaining NaN</div></div>
+      </div>
+    </div>
+
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Step</th><th>Detail</th><th>Count</th></tr></thead>
+        <tbody>
+          {% for s in stats.steps %}
+            <tr>
+              <td class="tc fw7">{{ s.name }}</td>
+              <td>{{ s.detail }}</td>
+              <td><span class="badge b-blue">{{ s.count }}</span></td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+
+    {% if stats.label_classes %}
+      <div class="mt16">
+        <div class="small tm mb8">Detected Labels:</div>
+        <div style="display:flex;flex-wrap:wrap;gap:6px">
+          {% for lbl in stats.label_classes %}
+            <span class="badge {{ 'b-benign' if 'benign' in lbl.lower() else 'b-attack' }}">{{ lbl }}</span>
+          {% endfor %}
+        </div>
+      </div>
+    {% endif %}
+  </div>
+{% endif %}
+
+<div class="step-actions">
+  <a href="/features" class="btn btn-teal {{ '' if 2 in completed_steps else 'btn-disabled' }}">
+    Next: Feature Engineering →
+  </a>
+</div>
+{% endblock %}

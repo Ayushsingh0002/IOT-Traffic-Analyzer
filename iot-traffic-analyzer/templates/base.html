@@ -1,0 +1,373 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>{% block title %}AI-Powered IoT Traffic Analysis Platform{% endblock %}</title>
+  <style>
+    /* ── Reset ── */
+    *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+    html{scroll-behavior:smooth}
+    body{font-family:'Segoe UI',system-ui,sans-serif;background:#0d1117;color:#e6edf3;
+         min-height:100vh;font-size:14px;line-height:1.6}
+    a{color:#00d4aa;text-decoration:none}
+    a:hover{color:#00b894}
+    ::-webkit-scrollbar{width:6px;height:6px}
+    ::-webkit-scrollbar-track{background:#0d1117}
+    ::-webkit-scrollbar-thumb{background:#1e2d42;border-radius:3px}
+
+    /* ── Layout ── */
+    :root{--sidebar:240px;--topbar:56px}
+    .topbar{position:fixed;top:0;left:0;right:0;height:var(--topbar);
+            background:#1a2332;border-bottom:1px solid #30363d;
+            display:flex;align-items:center;padding:0 16px;gap:12px;z-index:100}
+    .topbar-brand{display:flex;align-items:center;gap:8px;font-weight:700;
+                  font-size:14px;white-space:nowrap}
+    .brand-icon{width:32px;height:32px;border-radius:8px;
+                background:linear-gradient(135deg,#0d6efd,#00d4aa);
+                display:flex;align-items:center;justify-content:center;font-size:16px}
+    .topbar-tags{display:flex;gap:6px;margin-left:16px}
+    .tag{font-size:11px;font-weight:600;padding:2px 9px;border-radius:20px;
+         border:1px solid #00d4aa;color:#00d4aa}
+    .topbar-right{margin-left:auto;display:flex;align-items:center;gap:10px}
+    .bell-wrap{position:relative;font-size:18px;color:#8b949e}
+    .bell-badge{position:absolute;top:-4px;right:-6px;background:#dc3545;
+                color:#fff;font-size:9px;font-weight:700;min-width:15px;height:15px;
+                border-radius:8px;display:flex;align-items:center;justify-content:center;
+                padding:0 3px}
+
+    .sidebar{position:fixed;top:var(--topbar);left:0;width:var(--sidebar);
+             height:calc(100vh - var(--topbar));background:#1a2332;
+             border-right:1px solid #30363d;overflow-y:auto;padding-bottom:16px;z-index:90}
+    .sidebar-label{font-size:10px;font-weight:700;color:#6e7681;letter-spacing:1.4px;
+                   text-transform:uppercase;padding:14px 16px 6px}
+    .pipeline-nav{list-style:none;padding:0 8px;position:relative}
+    .pipeline-nav::before{content:'';position:absolute;left:23px;top:16px;bottom:16px;
+                          width:2px;background:#21262d;z-index:0}
+    .pipeline-step a{display:flex;align-items:center;gap:10px;padding:9px 10px;
+                     border-radius:7px;color:#8b949e;font-size:12px;font-weight:500;
+                     position:relative;z-index:1;transition:background .15s}
+    .pipeline-step a:hover{background:#1e2d42;color:#e6edf3}
+    .pipeline-step.done a{color:#00d4aa}
+    .pipeline-step.locked a{opacity:.35;pointer-events:none;cursor:default}
+    .pipeline-step.active a{background:rgba(13,110,253,.12);color:#0d6efd;
+                            border:1px solid rgba(13,110,253,.25)}
+    .step-dot{width:26px;height:26px;border-radius:50%;border:2px solid #30363d;
+              background:#161b22;display:flex;align-items:center;justify-content:center;
+              font-size:10px;font-weight:700;flex-shrink:0;position:relative;z-index:1}
+    .pipeline-step.done  .step-dot{background:#00d4aa!important;border-color:#00d4aa!important;color:#0d1117!important}
+    .pipeline-step.active .step-dot{background:#0d6efd!important;border-color:#0d6efd!important;color:#fff!important}
+    .s1 .step-dot{border-color:#28a745;color:#28a745}
+    .s2 .step-dot{border-color:#dc3545;color:#dc3545}
+    .s3 .step-dot{border-color:#0d6efd;color:#0d6efd}
+    .s4 .step-dot{border-color:#6ca0dc;color:#6ca0dc}
+    .s5 .step-dot{border-color:#00d4aa;color:#00d4aa}
+    .s6 .step-dot{border-color:#fd7e14;color:#fd7e14}
+    .s7 .step-dot{border-color:#dc3545;color:#dc3545}
+    .s8 .step-dot{border-color:#0d6efd;color:#0d6efd}
+    .s9 .step-dot{border-color:#28a745;color:#28a745}
+    .s10 .step-dot{border-color:#0d6efd;color:#0d6efd}
+    .sidebar-footer{padding:12px 16px;border-top:1px solid #21262d;margin-top:8px}
+    .sidebar-footer a{font-size:12px;color:#6e7681}
+    .sidebar-footer a:hover{color:#dc3545}
+
+    .main{margin-left:var(--sidebar);margin-top:var(--topbar);
+          min-height:calc(100vh - var(--topbar));padding:24px}
+
+    /* ── Flash ── */
+    .flashes{position:fixed;top:calc(var(--topbar)+10px);right:14px;
+             z-index:200;display:flex;flex-direction:column;gap:8px;max-width:360px}
+    .flash{display:flex;align-items:flex-start;gap:8px;padding:11px 14px;
+           border-radius:8px;font-size:13px;font-weight:500;
+           box-shadow:0 4px 16px rgba(0,0,0,.4)}
+    .flash-success{background:rgba(40,167,69,.12);border:1px solid #28a745;color:#5cb85c}
+    .flash-danger {background:rgba(220,53,69,.12);border:1px solid #dc3545;color:#e74c5e}
+    .flash-warning{background:rgba(255,193,7,.12);border:1px solid #ffc107;color:#e8b20a}
+    .flash-info   {background:rgba(13,202,240,.12);border:1px solid #0dcaf0;color:#0dcaf0}
+
+    /* ── Card ── */
+    .card{background:#161b22;border:1px solid #30363d;border-radius:10px;
+          padding:18px;margin-bottom:16px}
+    .card-header{display:flex;align-items:center;justify-content:space-between;
+                 margin-bottom:14px;padding-bottom:12px;border-bottom:1px solid #21262d}
+    .card-title{font-size:14px;font-weight:600;display:flex;align-items:center;gap:8px}
+
+    /* ── Step header ── */
+    .step-header{margin-bottom:20px}
+    .breadcrumb{font-size:12px;color:#6e7681;margin-bottom:5px}
+    .step-title{font-size:22px;font-weight:700;display:flex;align-items:center;gap:10px;
+                margin-bottom:5px}
+    .step-num{width:34px;height:34px;border-radius:50%;display:flex;align-items:center;
+              justify-content:center;font-size:13px;font-weight:700;flex-shrink:0}
+    .step-desc{font-size:13px;color:#8b949e;max-width:680px}
+
+    /* ── Buttons ── */
+    .btn{display:inline-flex;align-items:center;gap:7px;padding:7px 16px;
+         border-radius:7px;font-size:13px;font-weight:600;cursor:pointer;
+         border:1px solid transparent;text-decoration:none;transition:opacity .15s}
+    .btn:hover{opacity:.85}
+    .btn-primary{background:#0d6efd;color:#fff}
+    .btn-teal{background:#00d4aa;color:#0d1117;font-weight:700}
+    .btn-outline{background:transparent;border-color:#30363d;color:#8b949e}
+    .btn-danger{background:#dc3545;color:#fff}
+    .btn-sm{padding:4px 11px;font-size:12px}
+    .btn-disabled{opacity:.4;pointer-events:none}
+    button.btn{font-family:inherit}
+
+    /* ── Tables ── */
+    .table-wrap{overflow-x:auto;border-radius:7px}
+    table{width:100%;border-collapse:collapse;font-size:13px}
+    th{background:#1e2d42;color:#8b949e;font-size:11px;font-weight:700;
+       text-transform:uppercase;letter-spacing:.7px;padding:9px 13px;
+       text-align:left;border-bottom:1px solid #30363d;white-space:nowrap}
+    td{padding:9px 13px;border-bottom:1px solid #21262d;color:#e6edf3;vertical-align:middle}
+    tbody tr:hover td{background:rgba(255,255,255,.02)}
+    tbody tr:last-child td{border-bottom:none}
+
+    /* ── Badges ── */
+    .badge{display:inline-flex;align-items:center;padding:2px 9px;border-radius:20px;
+           font-size:11px;font-weight:700;white-space:nowrap}
+    .b-critical{background:rgba(220,53,69,.14);color:#dc3545;border:1px solid rgba(220,53,69,.3)}
+    .b-high    {background:rgba(253,126,20,.14);color:#fd7e14;border:1px solid rgba(253,126,20,.3)}
+    .b-medium  {background:rgba(255,193,7,.14);color:#ffc107;border:1px solid rgba(255,193,7,.3)}
+    .b-low     {background:rgba(13,202,240,.14);color:#0dcaf0;border:1px solid rgba(13,202,240,.3)}
+    .b-info    {background:rgba(40,167,69,.14);color:#28a745;border:1px solid rgba(40,167,69,.3)}
+    .b-teal    {background:rgba(0,212,170,.14);color:#00d4aa;border:1px solid rgba(0,212,170,.3)}
+    .b-blue    {background:rgba(13,110,253,.14);color:#0d6efd;border:1px solid rgba(13,110,253,.3)}
+    .b-muted   {background:rgba(139,148,158,.12);color:#8b949e;border:1px solid rgba(139,148,158,.3)}
+    .b-best    {background:linear-gradient(135deg,rgba(0,212,170,.18),rgba(13,110,253,.18));
+                color:#00d4aa;border:1px solid #00d4aa}
+    .b-benign{background:rgba(40,167,69,.1);color:#28a745;border:1px solid rgba(40,167,69,.25)}
+    .b-attack{background:rgba(220,53,69,.1);color:#dc3545;border:1px solid rgba(220,53,69,.25)}
+
+    /* ── Stat cards ── */
+    .stat-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:14px;margin-bottom:16px}
+    .stat-card{background:#161b22;border:1px solid #30363d;border-radius:10px;
+               padding:16px;display:flex;align-items:center;gap:12px}
+    .stat-icon{width:44px;height:44px;border-radius:9px;display:flex;
+               align-items:center;justify-content:center;font-size:20px;flex-shrink:0}
+    .stat-val{font-size:24px;font-weight:700;line-height:1.1}
+    .stat-lbl{font-size:11px;color:#8b949e;text-transform:uppercase;letter-spacing:.5px;margin-top:2px}
+
+    /* ── Grid helpers ── */
+    .g2{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+    .g3{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+    .g4{display:grid;grid-template-columns:repeat(4,1fr);gap:14px}
+    @media(max-width:900px){.g2,.g3,.g4{grid-template-columns:1fr 1fr}}
+    @media(max-width:600px){.g2,.g3,.g4{grid-template-columns:1fr}}
+
+    /* ── Info rows ── */
+    .info-row{display:flex;justify-content:space-between;align-items:center;
+              padding:7px 0;border-bottom:1px solid #21262d;font-size:13px}
+    .info-row:last-child{border-bottom:none}
+    .info-key{color:#8b949e}
+    .info-val{color:#e6edf3;font-weight:600}
+
+    /* ── Forms ── */
+    .form-group{margin-bottom:14px}
+    .form-label{display:block;font-size:11px;font-weight:700;color:#8b949e;
+                text-transform:uppercase;letter-spacing:.5px;margin-bottom:5px}
+    .form-input{width:100%;background:#1e2d42;border:1px solid #30363d;
+                border-radius:7px;padding:8px 11px;color:#e6edf3;font-size:13px;
+                outline:none;font-family:inherit}
+    .form-input:focus{border-color:#0d6efd}
+
+    /* ── Upload zone ── */
+    .upload-zone{border:2px dashed #30363d;border-radius:10px;padding:40px 20px;
+                 text-align:center;background:#161b22;cursor:pointer;
+                 transition:border-color .15s}
+    .upload-zone:hover{border-color:#00d4aa}
+    .upload-icon{font-size:44px;display:block;margin-bottom:10px}
+    .upload-title{font-size:15px;font-weight:600;margin-bottom:4px}
+    .upload-sub{font-size:12px;color:#8b949e}
+
+    /* ── Progress bars ── */
+    .prog-wrap{background:#1e2d42;border-radius:20px;height:7px;overflow:hidden;margin:5px 0}
+    .prog-fill{height:100%;border-radius:20px;background:linear-gradient(90deg,#0d6efd,#00d4aa)}
+
+    /* ── Code ── */
+    code{font-family:'Consolas',monospace;background:#1e2d42;padding:2px 6px;
+         border-radius:4px;font-size:12px;color:#00d4aa}
+
+    /* ── Charts (matplotlib PNGs) ── */
+    .chart-img{width:100%;border-radius:8px;border:1px solid #30363d;display:block}
+    .chart-empty{background:#1e2d42;border-radius:8px;min-height:180px;
+                 display:flex;align-items:center;justify-content:center;
+                 color:#6e7681;font-size:13px}
+
+    /* ── Step actions ── */
+    .step-actions{display:flex;align-items:center;justify-content:flex-end;gap:10px;
+                  margin-top:20px;padding-top:14px;border-top:1px solid #21262d}
+
+    /* ── Feature bars ── */
+    .feat-row{display:flex;align-items:center;gap:8px;margin-bottom:7px}
+    .feat-label{width:175px;font-size:11px;color:#8b949e;text-align:right;
+                overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex-shrink:0}
+    .feat-track{flex:1;background:#1e2d42;border-radius:4px;height:14px;overflow:hidden}
+    .feat-fill{height:100%;border-radius:4px;background:linear-gradient(90deg,#0d6efd,#00d4aa)}
+    .feat-val{width:58px;font-size:10px;color:#8b949e;font-family:monospace}
+
+    /* ── MITRE id ── */
+    .mitre-id{font-family:monospace;font-size:11px;padding:2px 7px;
+              background:#1e2d42;border:1px solid #30363d;border-radius:4px;color:#0dcaf0}
+
+    /* ── Confidence chip ── */
+    .conf{display:inline-block;padding:1px 7px;border-radius:20px;
+          font-size:11px;font-weight:700;font-family:monospace}
+    .conf-hi{background:rgba(40,167,69,.14);color:#28a745}
+    .conf-md{background:rgba(255,193,7,.14);color:#ffc107}
+    .conf-lo{background:rgba(220,53,69,.14);color:#dc3545}
+
+    /* ── Log rows ── */
+    .row-attack td{background:rgba(220,53,69,.03)}
+    .row-benign td{background:rgba(40,167,69,.02)}
+
+    /* ── Alert items ── */
+    .alert-item{display:flex;align-items:flex-start;gap:11px;padding:13px;
+                border-radius:8px;border:1px solid #30363d;background:#161b22;margin-bottom:8px}
+    .alert-item.unread{border-left:3px solid #ffc107}
+    .alert-icon{width:34px;height:34px;border-radius:50%;display:flex;
+                align-items:center;justify-content:center;font-size:15px;flex-shrink:0}
+    .alert-title{font-size:13px;font-weight:600;margin-bottom:2px}
+    .alert-msg{font-size:12px;color:#8b949e}
+    .alert-time{font-size:11px;color:#6e7681;margin-top:3px}
+
+    /* ── Task cards ── */
+    .task-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(175px,1fr));gap:10px;margin-bottom:14px}
+    .task-card{background:#1e2d42;border:1px solid #30363d;border-radius:8px;padding:11px}
+    .task-icon{font-size:19px;margin-bottom:5px}
+    .task-title{font-size:12px;font-weight:600;color:#e6edf3;margin-bottom:2px}
+    .task-desc{font-size:11px;color:#6e7681}
+
+    /* ── Pipeline cards (index) ── */
+    .pipe-cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(175px,1fr));gap:12px;margin-top:20px}
+    .pipe-card{background:#161b22;border:1px solid #30363d;border-radius:10px;
+               padding:15px;text-align:center;position:relative;overflow:hidden}
+    .pipe-card::before{content:'';position:absolute;top:0;left:0;right:0;height:3px}
+    .pipe-card.s1::before{background:#28a745}.pipe-card.s2::before{background:#dc3545}
+    .pipe-card.s3::before{background:#0d6efd}.pipe-card.s4::before{background:#1a3a6a}
+    .pipe-card.s5::before{background:#00d4aa}.pipe-card.s6::before{background:#fd7e14}
+    .pipe-card.s7::before{background:#dc3545}.pipe-card.s8::before{background:#0d6efd}
+    .pipe-card.s9::before{background:#28a745}.pipe-card.s10::before{background:#0d6efd}
+    .pipe-card.done{border-color:rgba(0,212,170,.3)}
+    .pipe-card-icon{font-size:26px;margin-bottom:6px}
+    .pipe-card-num{font-size:10px;color:#6e7681;text-transform:uppercase;letter-spacing:1px;margin-bottom:3px}
+    .pipe-card-title{font-size:13px;font-weight:600;margin-bottom:3px}
+    .pipe-card-desc{font-size:11px;color:#6e7681;line-height:1.4}
+    .pipe-done-check{position:absolute;top:9px;right:9px;color:#00d4aa;font-size:13px}
+
+    /* ── Report preview ── */
+    .report-section{border-left:3px solid #0d6efd;padding:5px 11px;margin-bottom:7px;
+                    background:rgba(13,110,253,.04);border-radius:0 5px 5px 0;
+                    font-size:12px;color:#e6edf3;font-weight:600}
+
+    /* ── Divider ── */
+    hr,.divider{border:none;border-top:1px solid #21262d;margin:14px 0}
+
+    /* ── Text utils ── */
+    .tc{color:#00d4aa}.tb{color:#0d6efd}.td{color:#dc3545}.tg{color:#28a745}
+    .ty{color:#ffc107}.tm{color:#8b949e}.tdi{color:#6e7681}
+    .fw7{font-weight:700}.mono{font-family:monospace}.small{font-size:11px}
+    .mt8{margin-top:8px}.mt16{margin-top:16px}.mt20{margin-top:20px}
+    .mb8{margin-bottom:8px}.mb16{margin-bottom:16px}
+    .tr{text-align:right}.tc-a{text-align:center}
+
+    /* ── Hero banner ── */
+    .hero{background:linear-gradient(135deg,#1a2332,#1e2d42);
+          border:1px solid #30363d;border-radius:10px;padding:24px 28px;
+          margin-bottom:20px;position:relative;overflow:hidden}
+    .hero::after{content:'';position:absolute;top:-40px;right:-40px;width:160px;height:160px;
+                 border-radius:50%;background:radial-gradient(circle,rgba(0,212,170,.07),transparent 70%);
+                 pointer-events:none}
+  </style>
+</head>
+<body>
+
+<!-- TOPBAR -->
+<header class="topbar">
+  <div class="topbar-brand">
+    <div class="brand-icon">🔒</div>
+    <div>
+      <div style="font-size:13px;line-height:1.1">IoT Traffic Analyzer</div>
+      <div style="font-size:10px;color:#6e7681;font-weight:400">AI-Powered Security Platform</div>
+    </div>
+  </div>
+  <div class="topbar-tags">
+    <span class="tag">Detect</span>
+    <span class="tag">Explain</span>
+    <span class="tag">Analyze</span>
+    <span class="tag">Secure</span>
+  </div>
+  <div class="topbar-right">
+    <a href="/alerts" class="bell-wrap" title="Alerts">
+      🔔
+      {% if unread_alerts > 0 %}
+        <span class="bell-badge">{{ unread_alerts }}</span>
+      {% endif %}
+    </a>
+    <a href="/dashboard" class="btn btn-outline btn-sm">📊 Dashboard</a>
+    <a href="/reset" class="btn btn-sm"
+       style="background:transparent;border:1px solid #dc3545;color:#dc3545">↺ Reset</a>
+  </div>
+</header>
+
+<!-- SIDEBAR -->
+<aside class="sidebar">
+  <div class="sidebar-label">Analysis Pipeline</div>
+  <ul class="pipeline-nav">
+    {% set steps = [
+      (1,'📁','Upload Dataset',    'index',            's1'),
+      (2,'🧹','Preprocessing',    'preprocessing_view','s2'),
+      (3,'⚙️','Feature Engineering','features_view',   's3'),
+      (4,'🎯','Threat Intelligence','threat_intel_view','s4'),
+      (5,'🤖','ML Detection',     'ml_results_view',  's5'),
+      (6,'💡','Explainability',   'explainability_view','s6'),
+      (7,'📋','Log Analysis',     'logs_view',        's7'),
+      (8,'🔔','Alerts',           'alerts_view',      's8'),
+      (9,'📊','Dashboard',        'dashboard',        's9'),
+      (10,'📄','Report',          'report_view',      's10'),
+    ] %}
+    {% for num, icon, label, view, cls in steps %}
+      {% set done   = num in completed_steps %}
+      {% set locked = num > 1 and (num-1) not in completed_steps and not done %}
+      {% set active = request.endpoint == view %}
+      <li class="pipeline-step {{ cls }} {{ 'done' if done }} {{ 'locked' if locked }} {{ 'active' if active }}"
+          data-step="{{ num }}">
+        <a href="{{ url_for(view) if not locked else '#' }}">
+          <div class="step-dot">{{ '✓' if done else num }}</div>
+          <div style="flex:1;min-width:0">
+            <div style="font-size:12px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">
+              {{ icon }} {{ label }}
+            </div>
+            <div style="font-size:10px;color:#6e7681;margin-top:1px">
+              {{ 'Complete' if done else ('Locked' if locked else 'Ready') }}
+            </div>
+          </div>
+        </a>
+      </li>
+    {% endfor %}
+  </ul>
+  <div class="sidebar-footer">
+    <a href="/reset">↺ Reset Pipeline</a>
+  </div>
+</aside>
+
+<!-- FLASH MESSAGES -->
+<div class="flashes">
+  {% with messages = get_flashed_messages(with_categories=true) %}
+    {% for cat, msg in messages %}
+      <div class="flash flash-{{ cat }}">
+        <span>{{ '✅' if cat=='success' else ('❌' if cat=='danger' else ('⚠️' if cat=='warning' else 'ℹ️')) }}</span>
+        <span>{{ msg }}</span>
+      </div>
+    {% endfor %}
+  {% endwith %}
+</div>
+
+<!-- MAIN -->
+<main class="main">
+  {% block content %}{% endblock %}
+</main>
+
+</body>
+</html>

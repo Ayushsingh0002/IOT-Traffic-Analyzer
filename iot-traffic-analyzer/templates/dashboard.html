@@ -1,0 +1,194 @@
+{% extends "base.html" %}
+{% block title %}Dashboard — IoT Traffic Analyzer{% endblock %}
+{% block content %}
+
+<div class="step-header">
+  <div class="breadcrumb">🏠 / <span style="color:#28a745">Step 9</span></div>
+  <h1 class="step-title">
+    <span class="step-num" style="background:rgba(40,167,69,.15);color:#28a745;border:2px solid #28a745">9</span>
+    Admin Dashboard
+  </h1>
+  <p class="step-desc">Comprehensive overview — attack statistics, model performance, MITRE coverage, and recent alerts.</p>
+</div>
+
+<!-- Summary cards -->
+<div class="stat-grid">
+  <div class="stat-card">
+    <div class="stat-icon" style="background:rgba(13,110,253,.15)">📊</div>
+    <div>
+      <div class="stat-val">{{ threat_summary.get('total_flows', '—') }}</div>
+      <div class="stat-lbl">Total Flows</div>
+    </div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-icon" style="background:rgba(220,53,69,.15)">⚠️</div>
+    <div>
+      <div class="stat-val td">{{ threat_summary.get('attack_count', '—') }}</div>
+      <div class="stat-lbl">Attacks Detected</div>
+    </div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-icon" style="background:rgba(40,167,69,.15)">✅</div>
+    <div>
+      <div class="stat-val tg">{{ threat_summary.get('benign_percentage', 0)|int }}%</div>
+      <div class="stat-lbl">Benign Traffic</div>
+    </div>
+  </div>
+  {% set best     = ml_results.get('best_model_name', '') %}
+  {% set best_acc = ml_results.get('results', {}).get(best, {}).get('metrics', {}).get('accuracy', 0) %}
+  <div class="stat-card">
+    <div class="stat-icon" style="background:rgba(0,212,170,.15)">🤖</div>
+    <div>
+      <div class="stat-val tc">{{ '%.1f'|format(best_acc * 100) }}%</div>
+      <div class="stat-lbl">Best Accuracy</div>
+    </div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-icon" style="background:rgba(253,126,20,.15)">🎯</div>
+    <div>
+      <div class="stat-val ty">{{ threat_summary.get('mitre_coverage', '—') }}</div>
+      <div class="stat-lbl">MITRE Techniques</div>
+    </div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-icon" style="background:rgba(255,193,7,.15)">🔔</div>
+    <div>
+      <div class="stat-val">{{ alerts|length }}</div>
+      <div class="stat-lbl">Alerts</div>
+    </div>
+  </div>
+</div>
+
+<!-- Charts row 1 -->
+{% if charts %}
+  <div class="g2">
+    {% if charts.get('trend') %}
+      <div class="card">
+        <div class="card-header"><span class="card-title">📈 Attack Traffic Trend</span></div>
+        <img src="data:image/png;base64,{{ charts.trend }}" class="chart-img" alt="Attack Trend">
+      </div>
+    {% endif %}
+    {% if charts.get('pred') %}
+      <div class="card">
+        <div class="card-header"><span class="card-title">🎯 Attack Distribution</span></div>
+        <img src="data:image/png;base64,{{ charts.pred }}" class="chart-img" alt="Attack Distribution">
+      </div>
+    {% endif %}
+  </div>
+
+  <!-- Charts row 2 -->
+  <div class="g2">
+    {% if charts.get('protocol') %}
+      <div class="card">
+        <div class="card-header"><span class="card-title">🌐 Protocol Distribution</span></div>
+        <img src="data:image/png;base64,{{ charts.protocol }}" class="chart-img" alt="Protocol Chart">
+      </div>
+    {% endif %}
+    {% if charts.get('mitre') %}
+      <div class="card">
+        <div class="card-header"><span class="card-title">🎯 MITRE ATT&CK Coverage</span></div>
+        <img src="data:image/png;base64,{{ charts.mitre }}" class="chart-img" alt="MITRE Coverage">
+      </div>
+    {% endif %}
+  </div>
+
+  <!-- Charts row 3 -->
+  <div class="g2">
+    {% if charts.get('model') %}
+      <div class="card">
+        <div class="card-header"><span class="card-title">🕸️ Model Performance Radar</span></div>
+        <img src="data:image/png;base64,{{ charts.model }}" class="chart-img" alt="Radar Chart">
+      </div>
+    {% endif %}
+    {% if charts.get('severity') %}
+      <div class="card">
+        <div class="card-header"><span class="card-title">🔴 Severity Distribution</span></div>
+        <img src="data:image/png;base64,{{ charts.severity }}" class="chart-img" alt="Severity Chart">
+      </div>
+    {% endif %}
+  </div>
+{% endif %}
+
+<!-- Model table + Recent alerts -->
+<div class="g2">
+  <div class="card">
+    <div class="card-header">
+      <span class="card-title">🤖 Model Performance</span>
+      {% if best %}<span class="badge b-best">★ {{ best[:20] }}</span>{% endif %}
+    </div>
+    {% if ml_results.get('results') %}
+      <table>
+        <thead><tr><th>Model</th><th class="tc-a">F1</th><th class="tc-a">Accuracy</th><th class="tc-a">ROC-AUC</th></tr></thead>
+        <tbody>
+          {% for name, res in ml_results.results.items() %}
+            {% set m = res.get('metrics', {}) %}
+            <tr>
+              <td class="small">{{ name[:22] }}{% if name == best %} <span class="badge b-best" style="font-size:9px">★</span>{% endif %}</td>
+              <td class="tc-a fw7 tc">{{ '%.1f'|format(m.get('f1',0)*100) }}%</td>
+              <td class="tc-a">{{ '%.1f'|format(m.get('accuracy',0)*100) }}%</td>
+              <td class="tc-a">{{ '%.1f'|format(m.get('roc_auc',0)*100) }}%</td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    {% else %}
+      <div style="text-align:center;padding:20px;color:#6e7681">Train models in Step 5 first.</div>
+    {% endif %}
+  </div>
+
+  <div class="card">
+    <div class="card-header">
+      <span class="card-title">🔔 Recent Alerts</span>
+      <a href="/alerts" class="btn btn-outline btn-sm">View All</a>
+    </div>
+    {% for a in alerts %}
+      {% set sev = a.severity|lower %}
+      <div style="display:flex;align-items:flex-start;gap:9px;padding:9px 0;border-bottom:1px solid #21262d">
+        <span style="font-size:15px;margin-top:1px">{{ '🚨' if sev in ['critical','high'] else ('⚠️' if sev=='medium' else '✅') }}</span>
+        <div style="flex:1">
+          <div class="small fw7">{{ a.title[:48] }}</div>
+          <div class="small tdi">{{ a.timestamp[:16] }}</div>
+        </div>
+        <span class="badge b-{{ sev if sev in ['critical','high','medium','low','info'] else 'muted' }} small">{{ a.severity }}</span>
+      </div>
+    {% else %}
+      <div style="text-align:center;padding:20px;color:#6e7681">No alerts yet.</div>
+    {% endfor %}
+  </div>
+</div>
+
+<!-- MITRE technique table -->
+{% if threat_summary.get('technique_table') %}
+  <div class="card">
+    <div class="card-header">
+      <span class="card-title">🎯 MITRE ATT&CK Technique Coverage</span>
+      <span class="badge b-teal">{{ threat_summary.mitre_coverage }} Techniques</span>
+    </div>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Label</th><th>Technique ID</th><th>Technique</th><th>Tactic</th><th>Severity</th><th class="tr">Flows</th></tr></thead>
+        <tbody>
+          {% for row in threat_summary.technique_table %}
+            <tr>
+              <td><span class="badge {{ 'b-benign' if 'benign' in row.label.lower() else 'b-attack' }}">{{ row.label }}</span></td>
+              <td><span class="mitre-id">{{ row.technique_id or 'N/A' }}</span></td>
+              <td class="small">{{ row.technique }}</td>
+              <td class="small tm">{{ row.tactic }}</td>
+              <td>
+                {% set sc = row.severity.lower() %}
+                <span class="badge b-{{ sc if sc in ['critical','high','medium','low','info'] else 'muted' }}">{{ row.severity }}</span>
+              </td>
+              <td class="tr fw7">{{ row.count }}</td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+{% endif %}
+
+<div class="step-actions">
+  <a href="/alerts" class="btn btn-outline">← Alerts</a>
+  <a href="/report" class="btn btn-teal">Next: Generate Report →</a>
+</div>
+{% endblock %}

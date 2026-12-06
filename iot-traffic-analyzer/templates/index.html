@@ -1,0 +1,177 @@
+{% extends "base.html" %}
+{% block title %}Upload Dataset — IoT Traffic Analyzer{% endblock %}
+{% block content %}
+
+<div class="step-header">
+  <div class="breadcrumb">🏠 / <span style="color:#28a745">Step 1</span></div>
+  <h1 class="step-title">
+    <span class="step-num" style="background:rgba(40,167,69,.15);color:#28a745;border:2px solid #28a745">1</span>
+    Upload IoT Traffic Dataset
+  </h1>
+  <p class="step-desc">Upload a CSV of IoT network flows to begin the AI-powered security analysis pipeline.</p>
+</div>
+
+<!-- Hero -->
+<div class="hero">
+  <div style="display:flex;align-items:center;gap:20px;flex-wrap:wrap">
+    <div style="flex:1;min-width:240px">
+      <h2 style="font-size:19px;font-weight:700;margin-bottom:7px">AI-Powered IoT Security Platform</h2>
+      <p class="small tm" style="line-height:1.7">10-step pipeline: detect threats with ML, map them to
+        MITRE ATT&CK, explain with SHAP/LIME, and generate a PDF report.</p>
+      <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:10px">
+        <span class="badge b-teal">🤖 Random Forest</span>
+        <span class="badge b-blue">⚡ XGBoost</span>
+        <span class="badge b-muted">🧠 Neural Net × 2</span>
+        <span class="badge b-muted">🎯 MITRE ATT&CK</span>
+        <span class="badge b-muted">💡 SHAP + LIME</span>
+      </div>
+    </div>
+    <div style="display:flex;gap:10px;flex-wrap:wrap">
+      {% for val, lbl in [('4','ML Models'),('10','Steps'),('SHAP','+ LIME')] %}
+        <div style="background:#1e2d42;border:1px solid #30363d;border-radius:9px;
+                    padding:10px 16px;text-align:center;min-width:80px">
+          <div style="font-size:20px;font-weight:700;color:#00d4aa">{{ val }}</div>
+          <div class="small tdi">{{ lbl }}</div>
+        </div>
+      {% endfor %}
+    </div>
+  </div>
+</div>
+
+<div class="g2" style="align-items:start">
+  <!-- Upload card -->
+  <div class="card">
+    <div class="card-header">
+      <span class="card-title">📁 Upload CSV Dataset</span>
+    </div>
+    <form method="POST" action="/upload" enctype="multipart/form-data">
+      <div class="upload-zone" style="margin-bottom:14px">
+        <span class="upload-icon">📂</span>
+        <div class="upload-title">Click to browse or drag & drop</div>
+        <div class="upload-sub">Max 512 MB · CSV format only</div>
+        <input type="file" name="file" accept=".csv"
+               style="position:absolute;inset:0;opacity:0;cursor:pointer;width:100%;height:100%">
+      </div>
+      <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px">
+        <a href="/download-sample" class="btn btn-outline btn-sm">⬇ Download Sample CSV</a>
+        <button type="submit" class="btn btn-teal">🚀 Upload & Start Analysis</button>
+      </div>
+    </form>
+
+    {% if uploaded_files %}
+      <hr>
+      <div class="small tm fw7 mb8" style="text-transform:uppercase;letter-spacing:.5px">
+        🗂️ Use Already-Uploaded Files
+      </div>
+      <p class="small tdi mb8">
+        Each file's label is auto-detected from its filename
+        (e.g. <code>DDoS-HTTP_Flood.pcap.csv</code> → label <code>DDoS HTTP Flood</code>).
+        Select one or more files and click Combine & Train.
+      </p>
+      <form method="POST" action="/combine-uploads">
+        <div style="display:flex;flex-direction:column;gap:7px;margin-bottom:12px">
+          {% for f in uploaded_files %}
+            <label style="display:flex;align-items:center;gap:10px;padding:9px 12px;
+                          background:#1e2d42;border-radius:7px;cursor:pointer;
+                          border:1px solid #30363d">
+              <input type="checkbox" name="selected_files" value="{{ f.name }}"
+                     checked style="accent-color:#00d4aa;width:15px;height:15px">
+              <div style="flex:1">
+                <div style="font-size:12px;font-weight:600;color:#e6edf3">{{ f.name }}</div>
+                <div class="small tdi">{{ f.size }} · {{ f.cols }} columns</div>
+              </div>
+              <span class="badge b-teal small">Attack CSV</span>
+            </label>
+          {% endfor %}
+        </div>
+        <button type="submit" class="btn btn-primary" style="width:100%">
+          🔗 Combine Selected & Start Analysis
+        </button>
+      </form>
+    {% endif %}
+
+    {% if external_files %}
+      <hr>
+      <div class="small tm fw7 mb8" style="text-transform:uppercase;letter-spacing:.5px">
+        📂 Load from E:\CSV
+      </div>
+      <form method="POST" action="/load-external">
+        <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+          <select name="filename" class="form-input" style="flex:1;min-width:200px">
+            {% for f in external_files %}
+              <option value="{{ f }}">{{ f }}</option>
+            {% endfor %}
+          </select>
+          <button type="submit" class="btn btn-primary">📥 Load File</button>
+        </div>
+      </form>
+      <div class="small tdi mt8">{{ external_files|length }} CSV file(s) found in E:\CSV</div>
+    {% endif %}
+  </div>
+
+  <!-- Info -->
+  <div style="display:flex;flex-direction:column;gap:14px">
+    <div class="card">
+      <div class="card-header"><span class="card-title">📦 Supported Datasets</span></div>
+      {% for src, badge, bc in [
+        ('CICIDS2017',     'Recommended', '#00d4aa'),
+        ('IoT-23 Dataset', 'Supported',   '#0d6efd'),
+        ('Wireshark Export','Supported',  '#0d6efd'),
+        ('Custom CSV',     'With Label col','#8b949e'),
+      ] %}
+        <div class="info-row">
+          <span class="info-key">{{ src }}</span>
+          <span class="badge" style="border:1px solid {{ bc }};color:{{ bc }};background:transparent">{{ badge }}</span>
+        </div>
+      {% endfor %}
+    </div>
+
+    <div class="card">
+      <div class="card-header"><span class="card-title">📋 Expected Columns</span></div>
+      <div class="small tm mb8">Core columns (extras are auto-detected):</div>
+      <div style="display:flex;flex-wrap:wrap;gap:5px">
+        {% for col in ['Flow Duration','Total Fwd Packets','Total Backward Packets',
+                       'Flow Bytes/s','Flow Packets/s','Fwd Packet Length Mean',
+                       'Bwd Packet Length Mean','Flow IAT Mean','Label'] %}
+          <code>{{ col }}</code>
+        {% endfor %}
+      </div>
+      <hr>
+      <div class="small tdi">
+        The <code>Label</code> column should contain: BENIGN, DDoS, PortScan, Bot, etc.
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Pipeline overview -->
+<div class="card mt20">
+  <div class="card-header">
+    <span class="card-title">🔄 10-Step Analysis Pipeline</span>
+    <span class="small tm">Steps unlock sequentially</span>
+  </div>
+  <div class="pipe-cards">
+    {% set pipeline = [
+      (1,'📁','Upload',         'Load CSV traffic data',        's1'),
+      (2,'🧹','Preprocess',     'Clean & normalize data',       's2'),
+      (3,'⚙️','Features',       'Engineer ML features',         's3'),
+      (4,'🎯','MITRE',          'ATT&CK mapping',               's4'),
+      (5,'🤖','AI Models',      'Train RF, XGB, Neural Nets',   's5'),
+      (6,'💡','Explain',        'SHAP & LIME',                  's6'),
+      (7,'📋','Logs',           'Structured threat logs',       's7'),
+      (8,'🔔','Alerts',         'Email & dashboard',            's8'),
+      (9,'📊','Dashboard',      'Visual analytics',             's9'),
+      (10,'📄','Report',        'PDF generation',               's10'),
+    ] %}
+    {% for num, icon, title, desc, cls in pipeline %}
+      <div class="pipe-card {{ cls }} {{ 'done' if num in completed_steps }}">
+        {% if num in completed_steps %}<span class="pipe-done-check">✓</span>{% endif %}
+        <div class="pipe-card-icon">{{ icon }}</div>
+        <div class="pipe-card-num">Step {{ num }}</div>
+        <div class="pipe-card-title">{{ title }}</div>
+        <div class="pipe-card-desc">{{ desc }}</div>
+      </div>
+    {% endfor %}
+  </div>
+</div>
+{% endblock %}
